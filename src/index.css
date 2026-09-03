@@ -391,8 +391,56 @@ section {
 @font-face {
 	font-family: ChocoCooky;
 	font-style: normal;
-	font-weight: normale;
+	font-weight: normal;
+	font-display: swap;
 	src: url('./assets/fonts/Chococooky.woff') format('woff');
+}
+
+/* The global reset removes native outlines, so provide a visible keyboard state. */
+:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+/* Keep the existing dark terminal system, while making the optional light theme usable. */
+[data-theme='light'] .portfolio-shell .bg-black\/60 {
+	background-color: rgba(255, 255, 255, 0.86) !important;
+}
+
+[data-theme='light'] .portfolio-shell .bg-black\/40,
+[data-theme='light'] .portfolio-shell .bg-black\/30,
+[data-theme='light'] .portfolio-shell .bg-black\/20 {
+	background-color: rgba(255, 255, 255, 0.62) !important;
+}
+
+[data-theme='light'] .portfolio-shell .bg-slate-900,
+[data-theme='light'] .portfolio-shell .bg-slate-900\/85,
+[data-theme='light'] .portfolio-shell .bg-slate-900\/40,
+[data-theme='light'] .portfolio-shell .bg-gray-800,
+[data-theme='light'] .portfolio-shell .bg-gray-900 {
+	background-color: rgba(241, 245, 249, 0.88) !important;
+}
+
+[data-theme='light'] .portfolio-shell .text-white,
+[data-theme='light'] .portfolio-shell .text-gray-200 {
+	color: var(--color-text-primary) !important;
+}
+
+[data-theme='light'] .portfolio-shell .text-slate-300,
+[data-theme='light'] .portfolio-shell .text-slate-400,
+[data-theme='light'] .portfolio-shell .text-gray-400 {
+	color: var(--color-text-secondary) !important;
 }
 
 /* ---------- Works-specific styles ---------- */

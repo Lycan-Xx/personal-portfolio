@@ -111,6 +111,7 @@ const BioBlock = ({ block, index, inView }) => {
         onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-between px-4 py-3 group"
         aria-expanded={open}
+        aria-controls={`about-panel-${index}`}
       >
         <span
           className="text-xs text-cyan-400 group-hover:text-cyan-300 transition-colors"
@@ -127,6 +128,7 @@ const BioBlock = ({ block, index, inView }) => {
       </button>
 
       <motion.div
+        id={`about-panel-${index}`}
         initial={false}
         animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
@@ -194,7 +196,7 @@ const About = () => {
     <section
       ref={sectionRef}
       id="about"
-      className="relative min-h-screen py-16 sm:py-20 px-0 md:px-4 z-20"
+      className="relative py-16 sm:py-20 px-0 md:px-4 z-20"
     >
       {/* Section glass container */}
       <div className="w-full max-w-[86rem] mx-auto relative">

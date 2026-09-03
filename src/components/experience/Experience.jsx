@@ -361,7 +361,7 @@ const Experience = () => {
     <section
       ref={sectionRef}
       id="experience"
-      className="relative min-h-screen py-16 sm:py-20 px-0 md:px-4 z-20"
+      className="relative py-16 sm:py-20 px-0 md:px-4 z-20"
     >
       <div className="w-full max-w-[86rem] mx-auto relative">
         {/* Glass container */}

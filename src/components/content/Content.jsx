@@ -15,14 +15,23 @@ const quickLinks = [
 /* ─── Job title rotator ─────────────────────────────────── */
 const JobRotator = ({ jobs }) => {
   const [index, setIndex] = useState(0);
+  const [shouldRotate, setShouldRotate] = useState(false);
 
   useEffect(() => {
-    if (jobs.length <= 1) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setShouldRotate(!media.matches);
+    update();
+    media.addEventListener?.('change', update);
+    return () => media.removeEventListener?.('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (!shouldRotate || jobs.length <= 1) return;
     const interval = setInterval(() => {
       setIndex(i => (i + 1) % jobs.length);
     }, 3000);
     return () => clearInterval(interval);
-  }, [jobs.length]);
+  }, [jobs.length, shouldRotate]);
 
   return (
     <div className="relative h-14 md:h-20 overflow-hidden">
@@ -162,6 +171,20 @@ export const Content = () => {
                 </span>
               </a>
             ))}
+            <a
+              href="#works"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cyan-400/60 bg-cyan-400/10 text-cyan-400 hover:bg-cyan-400/20 transition-all duration-200"
+              style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px' }}
+            >
+              view_projects →
+            </a>
+            <a
+              href="#contact"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cyan-400/25 text-slate-400 hover:border-cyan-400/60 hover:text-cyan-400 transition-all duration-200"
+              style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '11px' }}
+            >
+              get_in_touch →
+            </a>
           </motion.div>
         </div>
 

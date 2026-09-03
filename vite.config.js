@@ -7,7 +7,7 @@ export default defineConfig({
 	plugins: [
 		react(),
 		visualizer({
-			open: true,
+			open: false,
 		}),
 	],
 	server: {
@@ -18,11 +18,6 @@ export default defineConfig({
 				target: 'http://localhost:3001',
 				changeOrigin: true,
 				secure: false,
-			},
-			'/api/github': {
-				target: 'https://api.github.com',
-				changeOrigin: true,
-				rewrite: (path) => path.replace(/^\/api\/github/, ''),
 			},
 		},
 	},

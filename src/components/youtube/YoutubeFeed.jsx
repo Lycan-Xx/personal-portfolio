@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
+import {
+  fetchWithTimeout,
+  retryAsync,
+  readContentCache,
+  writeContentCache,
+} from '../../utils/contentCache';
 
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
 const getChannelId = () => import.meta.env.VITE_YOUTUBE_CHANNEL_ID || 'UCcGgfqebSy8yIGlnhW0qT_g';
@@ -8,32 +14,12 @@ const getChannelHandle = () => import.meta.env.VITE_YOUTUBE_HANDLE || 'Lycan_Xx'
 const MAX_VIDEOS = 3;
 
 // ─── YOUTUBE DATA API ────────────────────────────────────────────────────────────
-const getYouTubeApiKey = () => import.meta.env.VITE_YOUTUBE_API_KEY;
-
 // Safe localStorage check
-const isBrowser = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
+const API_TIMEOUT = 10000;
 
 // ─── CACHE ────────────────────────────────────────────────────────────────────
 const CACHE_KEY = 'yt-feed-cache-v1';
 const CACHE_TTL = 1000 * 60 * 60 * 3; // 3 hours
-
-const readCache = () => {
-  if (!isBrowser) return null;
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const { data, expiry } = JSON.parse(raw);
-    if (Date.now() > expiry) { localStorage.removeItem(CACHE_KEY); return null; }
-    return data;
-  } catch { return null; }
-};
-
-const writeCache = (data) => {
-  if (!isBrowser) return;
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ data, expiry: Date.now() + CACHE_TTL }));
-  } catch {}
-};
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 
@@ -118,6 +104,8 @@ const FeaturedVideoCard = ({ video }) => {
             <motion.img
               src={video.thumbnail}
               alt={video.title}
+              loading="lazy"
+              decoding="async"
               className="w-full h-48 sm:h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-300"
               animate={{ scale: hovered ? 1.04 : 1 }}
               transition={{ duration: 0.4 }}
@@ -189,6 +177,8 @@ const VideoCard = ({ video, index }) => {
           <motion.img
             src={video.thumbnail}
             alt={video.title}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover opacity-70 group-hover:opacity-90 transition-opacity duration-300"
             animate={{ scale: hovered ? 1.04 : 1 }}
             transition={{ duration: 0.4 }}
@@ -217,49 +207,55 @@ const VideoCard = ({ video, index }) => {
 };
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-const YouTubeFeed = () => {
+const YouTubeFeed = ({ onLoadStatus }) => {
   const [videos,  setVideos]  = useState([]);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [retryAttempt, setRetryAttempt] = useState(0);
 
   const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.05 });
 
   const load = async () => {
-    setLoading(true);
-    setError(null);
-
-    const cached = readCache();
-    if (cached) { setVideos(cached); setLoading(false); return; }
-
-    if (!getYouTubeApiKey()) {
-      setError('YouTube API key not configured');
+    onLoadStatus?.('loading');
+    const cached = readContentCache(CACHE_KEY);
+    if (Array.isArray(cached?.data) && videos.length === 0) {
+      setVideos(cached.data);
       setLoading(false);
-      return;
     }
 
+    if (!cached?.data && videos.length === 0) setLoading(true);
+    setRefreshing(true);
+    setRetryAttempt(1);
+    setError(null);
+
     try {
-      const apiKey = getYouTubeApiKey();
-      if (!apiKey) {
-        setError('YouTube API key not configured');
-        setLoading(false);
-        return;
-      }
-
       const channelId = getChannelId();
-      const url = `https://www.googleapis.com/youtube/v3/search?key=${apiKey}&channelId=${channelId}&part=snippet,id&order=date&maxResults=${MAX_VIDEOS}&type=video`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (json.error) throw new Error(json.error.message || 'API error');
+      const params = new URLSearchParams({ channelId, maxResults: String(MAX_VIDEOS) });
+      const normalised = await retryAsync(async () => {
+        const res = await fetchWithTimeout(`/api/youtube/videos?${params}`, {}, API_TIMEOUT);
+        if (!res.ok) throw new Error(`YouTube service unavailable (${res.status})`);
+        const json = await res.json();
+        if (json.error) throw new Error('YouTube returned an invalid response');
 
-      const filtered = json.items.filter(item => item.id?.videoId);
-      const normalised = filtered.slice(0, MAX_VIDEOS).map(normaliseVideo);
+        const filtered = Array.isArray(json.items) ? json.items.filter(item => item.id?.videoId) : [];
+        return filtered.slice(0, MAX_VIDEOS).map(normaliseVideo);
+      }, {
+        attempts: 5,
+        onRetry: (attempt) => setRetryAttempt(attempt),
+      });
       setVideos(normalised);
-      writeCache(normalised);
+      writeContentCache(CACHE_KEY, normalised, CACHE_TTL);
+      onLoadStatus?.('success');
     } catch (err) {
-      setError(err.message);
+      if (!cached?.data) {
+        setError(err.name === 'AbortError' ? 'YouTube took too long to respond.' : err.message);
+      }
+      onLoadStatus?.(cached?.data ? 'success' : 'error');
     } finally {
       setLoading(false);
+      setRefreshing(false);
+      setRetryAttempt(0);
     }
   };
 
@@ -278,6 +274,7 @@ const YouTubeFeed = () => {
           <p className="text-gray-500 text-sm font-mono">
             latest from the channel
           </p>
+          {refreshing && <p className="text-gray-600 text-[10px] font-mono mt-1" aria-live="polite">updating{retryAttempt > 1 ? ` · retry ${retryAttempt}/5` : ''}…</p>}
         </div>
 
         {/* loading */}

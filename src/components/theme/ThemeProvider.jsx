@@ -19,11 +19,7 @@ export const CustomThemeProvider = ({ children }) => {
 
   useEffect(() => {
     const html = document.documentElement;
-    if (theme === "dark") {
-      html.setAttribute("data-theme", "dark");
-    } else {
-      html.removeAttribute("data-theme");
-    }
+    html.setAttribute("data-theme", theme);
     try {
       localStorage.setItem("dark", JSON.stringify(theme === "dark"));
     } catch (e) {

@@ -23,23 +23,53 @@ const CAROUSEL_INTERVAL = 4000;
 const SLIDE_DURATION = 0.55;
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
-const getImageUrl = (image) => {
+const getImageUrl = (image, width = 800) => {
   if (!image) return null;
-  if (typeof image === "string") return image;
+  if (typeof image === "string") {
+    if (image.includes('/image/upload/') && !image.includes(`/w_${width}`)) {
+      return image.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
+    }
+    return image;
+  }
   return null;
 };
 
 const FALLBACK_IMG =
   "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&h=600&fit=crop";
 
-const preloadImages = (images = []) => {
-  images.forEach((img) => {
-    const url = getImageUrl(img);
-    if (url) {
-      const el = new Image();
-      el.src = url;
-    }
-  });
+const ProjectDescription = ({ text }) => {
+  const blocks = (text || '')
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="space-y-3 text-[11px] text-slate-300 leading-relaxed">
+      {blocks.map((block, index) => {
+        const lines = block.split('\n').map((line) => line.trim()).filter(Boolean);
+        const heading = lines[0]?.match(/^#{1,6}\s+(.+)/);
+        const list = lines.length > 0 && lines.every((line) => /^[-*]\s+/.test(line));
+
+        if (heading) {
+          return (
+            <h3 key={index} className="text-xs text-cyan-400 font-semibold">
+              {heading[1]}
+            </h3>
+          );
+        }
+
+        if (list) {
+          return (
+            <ul key={index} className="list-disc pl-4 space-y-1">
+              {lines.map((line) => <li key={line}>{line.replace(/^[-*]\s+/, '')}</li>)}
+            </ul>
+          );
+        }
+
+        return <p key={index}>{block.replace(/^#\s+/gm, '').replace(/\*\*/g, '')}</p>;
+      })}
+    </div>
+  );
 };
 
 // ─── STATUS CONFIG ────────────────────────────────────────────────────────────
@@ -73,7 +103,20 @@ const STATUS_CONFIG = {
 // ─── STATUS ROTATOR (like JobRotator) ────────────────────────────────────────────
 const StatusRotator = ({ status }) => {
   const [index, setIndex] = useState(0);
-  const statuses = [status, status === 'active' ? 'shipping' : status, status === 'dormant' ? 'resting' : status];
+  const [shouldRotate, setShouldRotate] = useState(false);
+  const statuses = shouldRotate
+    ? [status, status === 'active' ? 'shipping' : status, status === 'dormant' ? 'resting' : status]
+    : [status];
+  const displayStatus = statuses[index % statuses.length];
+  const badgeClass = STATUS_CONFIG[displayStatus]?.badge || STATUS_CONFIG[status]?.badge || '';
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setShouldRotate(!media.matches);
+    update();
+    media.addEventListener?.('change', update);
+    return () => media.removeEventListener?.('change', update);
+  }, []);
 
   useEffect(() => {
     if (statuses.length <= 1) return;
@@ -95,8 +138,8 @@ const StatusRotator = ({ status }) => {
           className="absolute inset-0 flex items-center justify-center"
           style={{ fontFamily: "JetBrains Mono, monospace", fontSize: "10px", fontWeight: 600 }}
         >
-          <span className={`px-2 py-0.5 rounded border ${STATUS_CONFIG[statuses[index]]?.badge}`}>
-            {statuses[index]}
+          <span className={`px-2 py-0.5 rounded border ${badgeClass}`}>
+            {displayStatus}
           </span>
         </motion.span>
       </AnimatePresence>
@@ -105,19 +148,29 @@ const StatusRotator = ({ status }) => {
 };
 
 // ─── IMAGE CAROUSEL (drawer version — large) ─────────────────────────────────
-const DrawerCarousel = React.memo(({ images, title, autoPlay = true, fit = "contain", heightClass, maxHeight = "50vh", minHeight = "240px" }) => {
+const DrawerCarousel = React.memo(({ images, title, autoPlay = true, fit = "contain", heightClass, maxHeight = "50vh", minHeight = "240px", imageWidth = 1200 }) => {
   const [current, setCurrent] = useState(0);
   const [dir, setDir] = useState(1);
   const [tabHidden, setTabHidden] = useState(typeof document !== "undefined" && document.hidden);
   const [aspectRatio, setAspectRatio] = useState(16 / 9); // sensible default
 
   useEffect(() => {
-    preloadImages(images);
-  }, [images]);
+    if (images.length < 2) return undefined;
+    const nextUrl = getImageUrl(images[(current + 1) % images.length], imageWidth);
+    if (!nextUrl) return undefined;
+
+    const timer = window.setTimeout(() => {
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = nextUrl;
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [images, current, imageWidth]);
 
   // Measure the first image's natural aspect ratio to size the container
   useEffect(() => {
-    const url = getImageUrl(images[0]);
+    const url = getImageUrl(images[0], imageWidth);
     if (!url) return;
     const img = new Image();
     img.onload = () => {
@@ -126,7 +179,7 @@ const DrawerCarousel = React.memo(({ images, title, autoPlay = true, fit = "cont
       }
     };
     img.src = url;
-  }, [images]);
+  }, [images, imageWidth]);
 
   useEffect(() => {
     const onVis = () => setTabHidden(document.hidden);
@@ -157,7 +210,7 @@ const DrawerCarousel = React.memo(({ images, title, autoPlay = true, fit = "cont
     setCurrent((p) => (p + 1) % images.length);
   };
 
-  const currentUrl = getImageUrl(images[current]) || FALLBACK_IMG;
+  const currentUrl = getImageUrl(images[current], imageWidth) || FALLBACK_IMG;
 
   // If a fixed heightClass is provided, use the old fixed-height approach;
   // otherwise, let aspect-ratio drive the height.
@@ -188,6 +241,8 @@ const DrawerCarousel = React.memo(({ images, title, autoPlay = true, fit = "cont
           <img
             src={currentUrl}
             alt={images[current]?.alt || title}
+            loading="lazy"
+            decoding="async"
             className={`w-full h-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
             onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }}
           />
@@ -199,7 +254,9 @@ const DrawerCarousel = React.memo(({ images, title, autoPlay = true, fit = "cont
       {images.length > 1 && (
         <>
           <button
+            type="button"
             onClick={prev}
+            aria-label={`Previous image for ${title}`}
             className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7
                        rounded-full bg-black/50 flex items-center justify-center
                        opacity-0 group-hover:opacity-100 transition-opacity
@@ -208,7 +265,9 @@ const DrawerCarousel = React.memo(({ images, title, autoPlay = true, fit = "cont
             <FaChevronLeft size={10} />
           </button>
           <button
+            type="button"
             onClick={next}
+            aria-label={`Next image for ${title}`}
             className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7
                        rounded-full bg-black/50 flex items-center justify-center
                        opacity-0 group-hover:opacity-100 transition-opacity
@@ -222,7 +281,10 @@ const DrawerCarousel = React.memo(({ images, title, autoPlay = true, fit = "cont
             {images.map((_, i) => (
               <button
                 key={i}
+                type="button"
                 onClick={() => goTo(i)}
+                aria-label={`Show image ${i + 1} of ${images.length}`}
+                aria-current={i === current ? 'true' : undefined}
                 className={`rounded-full transition-all duration-300 ${i === current
                   ? "w-4 h-1.5 bg-[var(--color-accent)]"
                   : "w-1.5 h-1.5 bg-white/30 hover:bg-white/50"
@@ -506,9 +568,9 @@ const DetailDrawer = ({ project, onClose, projects, onNavigate }) => {
         <div className="h-px bg-[var(--color-accent)]/8" />
 
         {/* Description */}
-        <p className="text-[11px] text-slate-300 leading-relaxed mb-4">
-          {project.description}
-        </p>
+        <div className="mb-4">
+          <ProjectDescription text={project.description} />
+        </div>
 
         {/* Full stack */}
         {(project.tags || []).length > 0 && (
@@ -575,7 +637,11 @@ const MobileProjectCard = ({ project, index, inView, onOpenDetail }) => {
   const images = project.images || [];
 
   const { short, isTruncated } = useMemo(() => {
-    const text = project.description || "";
+    const text = (project.description || "")
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/\*\*/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
     const words = text.trim().split(/\s+/);
     if (words.length <= 40) return { short: text, isTruncated: false };
     return { short: words.slice(0, 40).join(" ") + "…", isTruncated: true };
@@ -612,6 +678,7 @@ const MobileProjectCard = ({ project, index, inView, onOpenDetail }) => {
               autoPlay={false}
               fit={project.imageFit === "contain" ? "contain" : "cover"}
               heightClass="h-44"
+              imageWidth={640}
             />
           </div>
         )}
@@ -754,6 +821,23 @@ export const Works = () => {
     return () => el.removeEventListener("scroll", onScroll);
   }, [projects]);
 
+  useEffect(() => {
+    if (!mobileSelected) return undefined;
+
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMobileSelected(null);
+    };
+
+    document.addEventListener('keydown', closeOnEscape);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileSelected]);
+
   const scrollMobileTo = (i) => {
     const el = mobileScrollRef.current;
     if (!el) return;
@@ -857,7 +941,7 @@ export const Works = () => {
     <section
       ref={sectionRef}
       id="works"
-      className="relative min-h-screen py-16 sm:py-20 px-0 md:px-4 z-20"
+      className="relative py-16 sm:py-20 px-0 md:px-4 z-20"
     >
       {/* Animated background glow */}
       <div className="absolute inset-0 pointer-events-none">
@@ -953,7 +1037,7 @@ export const Works = () => {
                     selected &&
                     (selected._id || selected.id) === (project._id || project.id);
                   const status = STATUS_CONFIG[project.status] || STATUS_CONFIG.dormant;
-                  const thumb = getImageUrl((project.images || [])[0]) || FALLBACK_IMG;
+                    const thumb = getImageUrl((project.images || [])[0], 320) || FALLBACK_IMG;
                   return (
                     <motion.button
                       key={project._id || project.id}
@@ -980,6 +1064,7 @@ export const Works = () => {
                           src={thumb}
                           alt={project.title}
                           loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                           onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }}
                         />
@@ -1107,6 +1192,9 @@ export const Works = () => {
                 transition={{ duration: 0.2 }}
                 className="fixed inset-0 z-[100] md:hidden bg-black/85 backdrop-blur-sm overflow-y-auto"
                 onClick={() => setMobileSelected(null)}
+                role="dialog"
+                aria-modal="true"
+                aria-label={`${mobileSelected.title} project details`}
               >
                 <motion.div
                   initial={{ y: 30, opacity: 0 }}

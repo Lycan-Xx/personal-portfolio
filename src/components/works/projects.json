@@ -46,7 +46,7 @@
     "link": "https://abkhdstores.com.ng/",
     "status": "active",
     "featured": false,
-    "displayOrder": 3,
+    "displayOrder": 2,
     "completedDate": null,
     "repo": "https://github.com/Lycan-Xx/ABKHD-online-store"
   },
@@ -94,7 +94,7 @@
     "repo": "https://github.com/Lycan-Xx/natural-wellness-e-commerce",
     "status": "active",
     "featured": true,
-    "displayOrder": 5,
+    "displayOrder": 4,
     "completedDate": null
   },
   {
@@ -124,7 +124,7 @@
     "repo": "https://github.com/Lycan-Xx/Resume-Builder-PDF-generate",
     "status": "experimental",
     "featured": true,
-    "displayOrder": 7,
+    "displayOrder": 5,
     "completedDate": null
   },
   {
@@ -142,7 +142,7 @@
       "React-icons",
       "lucide-react"
     ],
-    "link": "app.evaultmoney.com",
+    "link": "https://app.evaultmoney.com",
     "repo": "",
     "images": [
       "https://res.cloudinary.com/cloudinary-lycan-xx/image/upload/v1776274188/portfolio/kmeds0qarbqt3xdxzlt5.png",
@@ -156,7 +156,7 @@
       "https://res.cloudinary.com/cloudinary-lycan-xx/image/upload/v1776274229/portfolio/sfvduvehylkoaltxp9sh.png"
     ],
     "featured": true,
-    "displayOrder": 8,
+    "displayOrder": 6,
     "completedDate": null
   },
   {

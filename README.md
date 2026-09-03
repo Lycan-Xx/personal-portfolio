@@ -470,22 +470,20 @@ Portfolio projects stored as JSON array with fields:
 Create `.env` file in project root:
 
 ```env
-# GitHub Integration
-VITE_GITHUB_TOKEN=your-github-personal-access-token
+# Content Hub server secrets
+GITHUB_TOKEN=your-github-personal-access-token
+YOUTUBE_API_KEY=your-youtube-api-key
+RSS2JSON_KEY=your-rss2json-api-key
 
 # Cloudinary (for Admin Panel image uploads)
 VITE_CLOUDINARY_CLOUD_NAME=your_cloud_name
 VITE_CLOUDINARY_UPLOAD_PRESET=your_upload_preset
 
-# Blog Integration (optional)
+# Content Hub public configuration
 VITE_MEDIUM_HANDLE=@your-medium-username
 VITE_DEVTO_HANDLE=your-devto-username
-VITE_RSS2JSON_KEY=your-rss2json-api-key
-
-# YouTube Integration (optional)
 VITE_YOUTUBE_CHANNEL_ID=your-channel-id
 VITE_YOUTUBE_HANDLE=@your-youtube-handle
-VITE_YOUTUBE_API_KEY=your-youtube-api-key
 ```
 
 ---

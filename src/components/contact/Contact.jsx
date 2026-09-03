@@ -71,7 +71,6 @@ const Field = ({ label, name, type = 'text', rows, required }) => (
 export const Contact = () => {
   const formRef = useRef();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const [refSection, inViewSection] = useInView({ triggerOnce: true, threshold: 0.15 });
   const [refCards, inViewCards] = useInView({ triggerOnce: true, threshold: 0.08 });
@@ -112,20 +111,11 @@ export const Contact = () => {
     }
   };
 
-  /* Copy email */
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText('msbello514@gmail.com');
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch { }
-  };
-
   return (
     <section
       ref={refSection}
       id="contact"
-      className="relative min-h-screen py-16 sm:py-20 px-0 md:px-4 z-20"
+      className="relative py-16 sm:py-20 px-0 md:px-4 z-20"
     >
       <div className="w-full max-w-[86rem] mx-auto relative">
         {/* Glass container */}
@@ -192,20 +182,6 @@ export const Contact = () => {
                                border-b border-cyan-400/10">
                   <div className="flex-1 space-y-2">
                     {/* Email with copy */}
-                    <div className="flex items-center gap-2 flex-wrap">
-
-
-                      <motion.span
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: copied ? 1 : 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="text-[10px] text-cyan-400"
-                        style={{ fontFamily: 'JetBrains Mono, monospace' }}
-                      >
-                        ✓ copied
-                      </motion.span>
-                    </div>
-
                     {/* Location */}
                     <div className="flex items-center gap-2">
                       <span

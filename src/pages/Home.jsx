@@ -14,16 +14,17 @@ export const Home = () => {
       const homeSection = document.getElementById('home');
       if (homeSection) {
         const rect = homeSection.getBoundingClientRect();
-        setIsVisible(rect.top <= 0 && rect.bottom >= 0);
+        setIsVisible(rect.bottom > 0 && rect.top < window.innerHeight);
       }
     };
 
+    handleScroll();
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   return (
-    <div className="flex flex-col min-h-screen pt-20 md:pt-[60px] relative overflow-hidden max-w-[100vw]" id="home">
+    <div className="flex flex-col min-h-screen pt-20 md:pt-[60px] relative overflow-hidden max-w-[100vw]">
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-2 md:px-1 overflow-hidden max-w-[100vw]">
         <Content />
       </div>

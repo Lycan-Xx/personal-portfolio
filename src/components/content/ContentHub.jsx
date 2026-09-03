@@ -1,10 +1,10 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 
-const GithubTab = lazy(() => import('../github/GithubStats'));
-const WritingTab = lazy(() => import('../blog/BlogFeed'));
-const VideosTab = lazy(() => import('../youtube/YoutubeFeed'));
+import GithubTab from '../github/GithubStats';
+import WritingTab from '../blog/BlogFeed';
+import VideosTab from '../youtube/YoutubeFeed';
 
 const tabs = [
   { key: 'github', label: '< GitHub />' },
@@ -12,27 +12,36 @@ const tabs = [
   { key: 'videos', label: '< Videos />' },
 ];
 
-const TabSkeleton = () => (
-  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
-    {[...Array(3)].map((_, i) => (
-      <div key={i} className="bg-gray-800/50 rounded-xl p-6 animate-pulse">
-        <div className="h-4 bg-gray-700 rounded w-2/3 mb-4" />
-        <div className="h-3 bg-gray-700 rounded w-1/2 mb-3" />
-        <div className="h-3 bg-gray-700 rounded w-3/4" />
-      </div>
-    ))}
-  </div>
-);
-
 const ContentHub = () => {
   const [activeTab, setActiveTab] = useState('github');
+  const [loadStates, setLoadStates] = useState({ github: 'loading', writing: 'loading', videos: 'loading' });
   const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.05 });
+
+  const updateLoadState = useCallback((key, state) => {
+    setLoadStates((previous) => ({ ...previous, [key]: state }));
+  }, []);
+
+  useEffect(() => {
+    const states = Object.values(loadStates);
+    if (states.every((state) => state === 'success' || state === 'error')) {
+      window.dispatchEvent(new CustomEvent('content:ready', {
+        detail: { success: states.every((state) => state === 'success') },
+      }));
+    }
+  }, [loadStates]);
+
+  const renderTab = (tab) => {
+    const props = { onLoadStatus: (state) => updateLoadState(tab.key, state) };
+    if (tab.key === 'github') return <GithubTab {...props} />;
+    if (tab.key === 'writing') return <WritingTab {...props} />;
+    return <VideosTab {...props} />;
+  };
 
   return (
     <section
       ref={ref}
       id="content-hub"
-      className="relative min-h-screen py-16 sm:py-20 px-0 md:px-4 z-20"
+      className="relative py-16 sm:py-20 px-0 md:px-4 z-20"
     >
       <div className="w-full max-w-[86rem] mx-auto relative">
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-none md:rounded-3xl shadow-lg shadow-cyan-400/5" />
@@ -54,11 +63,15 @@ const ContentHub = () => {
           </motion.div>
 
           {/* Tab bar */}
-          <div className="flex gap-6 mb-8 border-b border-gray-700/50 pb-0">
+          <div className="flex gap-6 mb-8 border-b border-gray-700/50 pb-0" role="tablist" aria-label="Content sources">
             {tabs.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
+                id={`content-tab-${tab.key}`}
+                role="tab"
+                aria-selected={activeTab === tab.key}
+                aria-controls={`content-panel-${tab.key}`}
                 className={`pb-2 text-lg md:text-xl transition-colors duration-200 ${
                   activeTab === tab.key
                     ? 'text-cyan-400 border-b-2 border-cyan-400'
@@ -72,11 +85,18 @@ const ContentHub = () => {
           </div>
 
           {/* Tab content */}
-          <Suspense fallback={<TabSkeleton />}>
-            {activeTab === 'github' && <GithubTab />}
-            {activeTab === 'writing' && <WritingTab />}
-            {activeTab === 'videos' && <VideosTab />}
-          </Suspense>
+          {tabs.map((tab) => (
+            <div
+              key={tab.key}
+              id={`content-panel-${tab.key}`}
+              role="tabpanel"
+              aria-labelledby={`content-tab-${tab.key}`}
+              tabIndex={0}
+              hidden={activeTab !== tab.key}
+            >
+              {renderTab(tab)}
+            </div>
+          ))}
         </div>
       </div>
     </section>

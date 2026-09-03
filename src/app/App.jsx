@@ -1,10 +1,8 @@
 import React, { Suspense, useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { CustomThemeProvider } from "../components/theme/ThemeProvider";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 
 import { Home } from "../pages/Home";
-import Navbar from '../components/nav/Navbar';
 import LoadingScreen from '../components/LoadingScreen';
 import About from '../components/about/About';
 import { Works } from '../components/works/Works';
@@ -39,9 +37,10 @@ export const App = () => {
 	}
 
 	return (
-		<LoadingScreen blockForVideo={true} videoTimeout={4000}>
+		<LoadingScreen blockForVideo={false} waitForContent contentTimeout={15000} videoTimeout={2500}>
 			<ErrorBoundary>
 				<CustomThemeProvider>
+					<div className="portfolio-shell">
 					{/* <Navbar /> */}
 					<main>
 						<Home />
@@ -58,14 +57,12 @@ export const App = () => {
 					</main>
 					
 					{/* Footer text */}
-					<motion.div
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						transition={{ duration: 0.5 }}
-						className="fixed bottom-4 right-4 text-sm text-gray-400/60 hover:text-cyan-400 transition-colors duration-300 font-mono z-50"
+					<footer
+						className="py-8 text-center text-sm text-gray-400/60 hover:text-cyan-400 transition-colors duration-300 font-mono"
 					>
 						Lycan-Xx says hi... 👾
-					</motion.div>
+					</footer>
+					</div>
 				</CustomThemeProvider>
 			</ErrorBoundary>
 		</LoadingScreen>

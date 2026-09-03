@@ -1,12 +1,21 @@
 import React, { useState, useEffect } from 'react';
 
-const LoadingScreen = ({ children, blockForVideo = true, videoTimeout = 3500 }) => {
-    const [loading, setLoading] = useState(true);
+const MIN_DISPLAY_TIME = 900;
+
+const LoadingScreen = ({ children, blockForVideo = true, videoTimeout = 3500, waitForContent = false, contentTimeout = 15000 }) => {
+    const [loading, setLoading] = useState(blockForVideo || waitForContent);
 
     useEffect(() => {
         let settled = false;
+        let releaseTimer;
+        const startedAt = Date.now();
         const finalize = () => {
             if (settled) return;
+            const remaining = MIN_DISPLAY_TIME - (Date.now() - startedAt);
+            if (remaining > 0) {
+                releaseTimer = setTimeout(finalize, remaining);
+                return;
+            }
             settled = true;
             setLoading(false);
         };
@@ -14,9 +23,9 @@ const LoadingScreen = ({ children, blockForVideo = true, videoTimeout = 3500 }) 
         // Always fallback after a short delay to avoid stuck loading screen
         const fallback = setTimeout(() => {
             finalize();
-        }, Math.max(1500, videoTimeout));
+        }, waitForContent ? contentTimeout : Math.max(1500, videoTimeout));
 
-        if (!blockForVideo || typeof window === 'undefined') {
+        if ((!blockForVideo && !waitForContent) || typeof window === 'undefined') {
             // not blocking or SSR
             finalize();
             clearTimeout(fallback);
@@ -37,15 +46,27 @@ const LoadingScreen = ({ children, blockForVideo = true, videoTimeout = 3500 }) 
 
         window.addEventListener('video:ready', onReady);
 
+        const onContentReady = () => {
+            clearTimeout(fallback);
+            finalize();
+        };
+
+        if (waitForContent) {
+            window.addEventListener('content:ready', onContentReady);
+        }
+
         return () => {
             window.removeEventListener('video:ready', onReady);
+            window.removeEventListener('content:ready', onContentReady);
             clearTimeout(fallback);
+            clearTimeout(releaseTimer);
         };
-    }, [blockForVideo, videoTimeout]);
+    }, [blockForVideo, videoTimeout, waitForContent, contentTimeout]);
 
-    if (loading) {
-        return (
-            <div className="fixed inset-0 bg-loaderBg z-50 flex flex-col justify-center items-center">
+    return (
+        <>
+            {loading && (
+            <div className="fixed inset-0 bg-loaderBg/90 backdrop-blur-sm z-50 flex flex-col justify-center items-center pointer-events-none" role="status" aria-live="polite">
                 <div className="flex space-x-6 mb-8">
                     <div 
                         className="w-8 h-8 bg-loader rounded shadow-[0_15px_35px_rgba(32,201,226,0.2)] 
@@ -66,13 +87,13 @@ const LoadingScreen = ({ children, blockForVideo = true, videoTimeout = 3500 }) 
                 
                 {/* Simple loading indicator */}
                 <div className="text-xs text-gray-400 font-mono">
-                    Loading...
+                    Syncing portfolio data...
                 </div>
             </div>
-        );
-    }
-
-    return children;
+            )}
+            {children}
+        </>
+    );
 };
 
 export default LoadingScreen;

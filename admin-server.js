@@ -273,23 +273,42 @@ app.post('/api/experience', localhostOnly, (req, res) => {
 // ================================================
 const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql';
 
+const buildPortfolioQuery = () => `
+  query {
+    user(login: "Lycan-Xx") {
+      contributionsCollection {
+        contributionCalendar {
+          totalContributions
+          weeks { contributionDays { contributionCount date } }
+        }
+        totalPullRequestContributions
+        totalCommitContributions
+        totalRepositoriesWithContributedCommits
+      }
+      repositories(first: 100, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) {
+        totalCount
+        nodes {
+          name url isPrivate
+          defaultBranchRef {
+            target { ... on Commit { history(since: "${new Date(new Date().getFullYear(), 0, 1).toISOString()}") { totalCount } } }
+          }
+        }
+      }
+      pullRequests(states: MERGED) { totalCount }
+    }
+  }
+`;
+
 app.post('/api/github/graphql', async (req, res) => {
   try {
     // Get the GitHub token from environment variables or Authorization header
-    const githubToken = req.headers.authorization?.replace('Bearer ', '')
-      || process.env.GITHUB_TOKEN
-      || process.env.VITE_GITHUB_TOKEN;
+    const githubToken = process.env.GITHUB_TOKEN || process.env.VITE_GITHUB_TOKEN;
 
     if (!githubToken) {
       return res.status(401).json({ error: 'GitHub token not configured' });
     }
 
-    // Parse the request body
-    const { query } = req.body;
-
-    if (!query) {
-      return res.status(400).json({ error: 'Query is required' });
-    }
+    const query = buildPortfolioQuery();
 
     // Forward the request to GitHub GraphQL API
     const response = await fetch(GITHUB_GRAPHQL_URL, {
@@ -304,7 +323,7 @@ app.post('/api/github/graphql', async (req, res) => {
     // Get the response
     const data = await response.json();
 
-    // Return the response
+    res.set('Cache-Control', 'public, max-age=900, stale-while-revalidate=3600');
     res.status(response.status).json(data);
   } catch (error) {
     console.error('GitHub GraphQL error:', error.message);
@@ -340,10 +359,59 @@ app.get('/api/youtube/videos', async (req, res) => {
     // Get the response
     const data = await response.json();
 
-    // Return the response
+    res.set('Cache-Control', 'public, max-age=900, stale-while-revalidate=3600');
     res.status(response.status).json(data);
   } catch (error) {
     console.error('YouTube API error:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ================================================
+// Blog feed proxy
+// ================================================
+const RSS2JSON_BASE = 'https://api.rss2json.com/v1/api.json';
+
+app.get('/api/blog/feed', async (req, res) => {
+  const feeds = {
+    medium: `https://medium.com/feed/${process.env.MEDIUM_HANDLE || process.env.VITE_MEDIUM_HANDLE || '@Lycan_Xx'}`,
+    devto: `https://dev.to/feed/${process.env.DEVTO_HANDLE || process.env.VITE_DEVTO_HANDLE || 'lycan_xx'}`,
+  };
+  const apiKey = process.env.RSS2JSON_KEY || process.env.VITE_RSS2JSON_KEY;
+
+  try {
+    const results = await Promise.allSettled(
+      Object.entries(feeds).map(async ([name, rssUrl]) => {
+        const params = new URLSearchParams({ rss_url: rssUrl });
+        if (apiKey) params.set('api_key', apiKey);
+
+        const response = await fetch(`${RSS2JSON_BASE}?${params}`);
+        if (!response.ok) throw new Error(`${name} feed returned ${response.status}`);
+
+        const data = await response.json();
+        if (data.status !== 'ok' || !Array.isArray(data.items)) {
+          throw new Error(`${name} feed returned an invalid response`);
+        }
+
+        return [name, data.items];
+      }),
+    );
+
+    const payload = { feeds: { medium: [], devto: [] }, errors: [] };
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        const [name, items] = result.value;
+        payload.feeds[name] = items;
+      } else {
+        payload.errors.push(Object.keys(feeds)[index]);
+      }
+    });
+
+    const hasItems = Object.values(payload.feeds).some((items) => items.length > 0);
+    res.set('Cache-Control', 'public, max-age=900, stale-while-revalidate=3600');
+    res.status(hasItems ? 200 : 502).json(payload);
+  } catch (error) {
+    console.error('Blog feed error:', error.message);
     res.status(500).json({ error: error.message });
   }
 });

@@ -1,78 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
+import {
+  fetchWithTimeout,
+  retryAsync,
+  readContentCache,
+  writeContentCache,
+} from '../../utils/contentCache';
 
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
 const USERNAME = 'Lycan-Xx';
 
 // Safe localStorage check - only runs in browser
-const isBrowser = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
+const API_TIMEOUT = 10000;
 
 // ─── CACHE ────────────────────────────────────────────────────────────────────
 const CACHE_KEY = `github-stats-v2-${USERNAME}`;
 const CACHE_TTL = 1000 * 60 * 60 * 12; // 12 hours
 
-const readCache = () => {
-  if (!isBrowser) return null;
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const { data, expiry } = JSON.parse(raw);
-    if (Date.now() > expiry) { localStorage.removeItem(CACHE_KEY); return null; }
-    return data;
-  } catch { return null; }
-};
-
-const writeCache = (data) => {
-  if (!isBrowser) return;
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ data, expiry: Date.now() + CACHE_TTL }));
-  } catch {}
-};
-
 // ─── GRAPHQL QUERY ────────────────────────────────────────────────────────────
-// Fetches: contributions calendar, PRs, total repos, top repos by commits
-const buildQuery = (login) => `
-  query {
-    user(login: "${login}") {
-      contributionsCollection {
-        contributionCalendar {
-          totalContributions
-          weeks {
-            contributionDays {
-              contributionCount
-              date
-            }
-          }
-        }
-        totalPullRequestContributions
-        totalCommitContributions
-        totalRepositoriesWithContributedCommits
-      }
-      repositories(first: 100, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) {
-        totalCount
-        nodes {
-          name
-          url
-          isPrivate
-          defaultBranchRef {
-            target {
-              ... on Commit {
-                history(since: "${new Date(new Date().getFullYear(), 0, 1).toISOString()}") {
-                  totalCount
-                }
-              }
-            }
-          }
-        }
-      }
-      pullRequests(states: MERGED) {
-        totalCount
-      }
-    }
-  }
-`;
-
 // ─── DATA PROCESSING ─────────────────────────────────────────────────────────
 const calculateStreaks = (contributions) => {
   if (!contributions?.length) return {
@@ -204,68 +150,78 @@ class ErrorBoundary extends React.Component {
 }
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-const GitHubStats = ({ token }) => {
-  const githubToken = token || import.meta.env.VITE_GITHUB_TOKEN;
-
+const GitHubStats = ({ onLoadStatus }) => {
   const [data,    setData]    = useState(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [retryAttempt, setRetryAttempt] = useState(0);
 
   const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.05 });
   const [calRef, calInView] = useInView({ triggerOnce: true, threshold: 0.1 });
 
   const fetchData = async () => {
-    setLoading(true);
-    setError(null);
-
-    const cached = readCache();
-    if (cached) { setData(cached); setLoading(false); return; }
-
-    if (!githubToken) {
-      setError('VITE_GITHUB_TOKEN not set in .env');
+    onLoadStatus?.('loading');
+    const cached = readContentCache(CACHE_KEY);
+    if (cached?.data && !data) {
+      setData(cached.data);
       setLoading(false);
-      return;
     }
 
+    if (!cached?.data && !data) setLoading(true);
+    setRefreshing(true);
+    setRetryAttempt(1);
+    setError(null);
+
     try {
-      const res = await fetch('https://api.github.com/graphql', {
-        method:  'POST',
-        headers: {
-          'Content-Type':  'application/json',
-          'Authorization': `Bearer ${githubToken.trim()}`,
-        },
-        body: JSON.stringify({ query: buildQuery(USERNAME) }),
+      const processed = await retryAsync(async () => {
+        const res = await fetchWithTimeout('/api/github/graphql', {
+          method:  'POST',
+          headers: {
+            'Content-Type':  'application/json',
+          },
+          body: JSON.stringify({}),
+        }, API_TIMEOUT);
+
+        if (!res.ok) throw new Error(`GitHub service unavailable (${res.status})`);
+        const json = await res.json();
+        if (json.errors) throw new Error('GitHub returned an invalid response');
+        if (!json.data?.user) throw new Error(`GitHub user "${USERNAME}" not found`);
+
+        const u    = json.data.user;
+        const col  = u.contributionsCollection;
+        const cal  = col.contributionCalendar;
+
+        const contributions = cal.weeks.flatMap(w =>
+          w.contributionDays.map(d => ({ date: d.date, count: d.contributionCount }))
+        );
+
+        return {
+          totalContributions: cal.totalContributions,
+          totalRepos:         u.repositories.totalCount,
+          mergedPRs:          u.pullRequests.totalCount,
+          monthlyCommits:     getMonthlyCommits(contributions),
+          topRepos:           getTopRepo(u.repositories.nodes),
+          ...calculateStreaks(contributions),
+          contributions,
+        };
+      }, {
+        attempts: 5,
+        onRetry: (attempt) => setRetryAttempt(attempt),
       });
 
-      if (!res.ok) throw new Error(`GitHub API ${res.status}`);
-      const json = await res.json();
-      if (json.errors) throw new Error(json.errors[0].message);
-      if (!json.data?.user) throw new Error(`User "${USERNAME}" not found`);
-
-      const u    = json.data.user;
-      const col  = u.contributionsCollection;
-      const cal  = col.contributionCalendar;
-
-      const contributions = cal.weeks.flatMap(w =>
-        w.contributionDays.map(d => ({ date: d.date, count: d.contributionCount }))
-      );
-
-      const processed = {
-        totalContributions: cal.totalContributions,
-        totalRepos:         u.repositories.totalCount,
-        mergedPRs:          u.pullRequests.totalCount,
-        monthlyCommits:     getMonthlyCommits(contributions),
-        topRepos:           getTopRepo(u.repositories.nodes),
-        ...calculateStreaks(contributions),
-        contributions,
-      };
-
       setData(processed);
-      writeCache(processed);
+      writeContentCache(CACHE_KEY, processed, CACHE_TTL);
+      onLoadStatus?.('success');
     } catch (err) {
-      setError(err.message);
+      if (!cached?.data) {
+        setError(err.name === 'AbortError' ? 'GitHub took too long to respond.' : err.message);
+      }
+      onLoadStatus?.(cached?.data ? 'success' : 'error');
     } finally {
       setLoading(false);
+      setRefreshing(false);
+      setRetryAttempt(0);
     }
   };
 
@@ -287,7 +243,7 @@ const GitHubStats = ({ token }) => {
   );
 
   // ── error ──
-  if (error) return (
+  if (error && !data) return (
     <div className="max-w-5xl mx-auto mt-8 px-4">
       <div className="p-6 text-center">
         <h2 className="text-xl font-bold text-white mb-4 font-mono">GitHub Stats</h2>
@@ -321,6 +277,11 @@ const GitHubStats = ({ token }) => {
           transition={{ duration: 0.5 }}
         >
           <div className="p-2 md:p-4">
+            {refreshing && (
+              <p className="text-right text-[10px] text-slate-600 mb-2" aria-live="polite">
+                updating activity{retryAttempt > 1 ? ` · retry ${retryAttempt}/5` : ''}…
+              </p>
+            )}
             {/* contribution calendar */}
             <div ref={calRef} className="mb-6">
               <div className="flex flex-wrap gap-1 justify-center">

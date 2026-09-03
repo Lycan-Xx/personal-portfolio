@@ -9,12 +9,38 @@
 // GitHub GraphQL endpoint
 const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql';
 
+const buildPortfolioQuery = () => `
+  query {
+    user(login: "Lycan-Xx") {
+      contributionsCollection {
+        contributionCalendar {
+          totalContributions
+          weeks { contributionDays { contributionCount date } }
+        }
+        totalPullRequestContributions
+        totalCommitContributions
+        totalRepositoriesWithContributedCommits
+      }
+      repositories(first: 100, ownerAffiliations: OWNER, orderBy: {field: PUSHED_AT, direction: DESC}) {
+        totalCount
+        nodes {
+          name url isPrivate
+          defaultBranchRef {
+            target { ... on Commit { history(since: "${new Date(new Date().getFullYear(), 0, 1).toISOString()}") { totalCount } } }
+          }
+        }
+      }
+      pullRequests(states: MERGED) { totalCount }
+    }
+  }
+`;
+
 /**
  * Cloudflare Pages Function handler
- * @param {Request} request - The incoming request
  * @param {Object} context - Cloudflare Pages function context
  */
-export async function onRequest(request) {
+export async function onRequest(context) {
+  const { request, env } = context;
   // Only handle POST requests
   if (request.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
@@ -25,9 +51,7 @@ export async function onRequest(request) {
 
   try {
     // Get the GitHub token from environment variables
-    const githubToken = request.headers.get('Authorization')?.replace('Bearer ', '')
-      || process.env.GITHUB_TOKEN
-      || process.env.VITE_GITHUB_TOKEN;
+    const githubToken = env.GITHUB_TOKEN;
 
     if (!githubToken) {
       return new Response(JSON.stringify({ error: 'GitHub token not configured' }), {
@@ -36,16 +60,7 @@ export async function onRequest(request) {
       });
     }
 
-    // Parse the request body
-    const body = await request.json();
-    const { query } = body;
-
-    if (!query) {
-      return new Response(JSON.stringify({ error: 'Query is required' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
+    const query = buildPortfolioQuery();
 
     // Forward the request to GitHub GraphQL API
     const response = await fetch(GITHUB_GRAPHQL_URL, {
@@ -65,6 +80,7 @@ export async function onRequest(request) {
       status: response.status,
       headers: {
         'Content-Type': 'application/json',
+        'Cache-Control': 'public, max-age=900, stale-while-revalidate=3600',
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',

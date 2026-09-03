@@ -10,10 +10,10 @@ const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
 
 /**
  * Cloudflare Pages Function handler
- * @param {Request} request - The incoming request
  * @param {Object} context - Cloudflare Pages function context
  */
-export async function onRequest(request) {
+export async function onRequest(context) {
+  const { request, env } = context;
   // Only handle GET requests
   if (request.method !== 'GET') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
@@ -24,8 +24,7 @@ export async function onRequest(request) {
 
   try {
     // Get the YouTube API key from environment variables
-    const apiKey = process.env.YOUTUBE_API_KEY
-      || process.env.VITE_YOUTUBE_API_KEY;
+    const apiKey = env.YOUTUBE_API_KEY;
 
     if (!apiKey) {
       return new Response(JSON.stringify({ error: 'YouTube API key not configured' }), {
@@ -54,6 +53,7 @@ export async function onRequest(request) {
       status: response.status,
       headers: {
         'Content-Type': 'application/json',
+        'Cache-Control': 'public, max-age=900, stale-while-revalidate=3600',
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'GET, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type',

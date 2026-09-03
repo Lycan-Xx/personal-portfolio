@@ -1,29 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
+import {
+  fetchWithTimeout,
+  retryAsync,
+  readContentCache,
+  writeContentCache,
+} from '../../utils/contentCache';
 
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
 const getMediumHandle = () => import.meta.env.VITE_MEDIUM_HANDLE || '@Lycan_Xx';
 const getDevtoHandle = () => import.meta.env.VITE_DEVTO_HANDLE || 'lycan_xx';
-const getRss2JsonKey = () => import.meta.env.VITE_RSS2JSON_KEY || '';
 const MAX_POSTS = 6;
 
-// Safe localStorage check
-const isBrowser = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
-
-const RSS2JSON_BASE = 'https://api.rss2json.com/v1/api.json';
+const API_TIMEOUT = 10000;
 
 // ─── FETCH HELPERS ────────────────────────────────────────────────────────────
-const fetchFeed = async (rssUrl) => {
-  const params = new URLSearchParams({ rss_url: rssUrl });
-  if (getRss2JsonKey()) params.set('api_key', getRss2JsonKey());
-  const res = await fetch(`${RSS2JSON_BASE}?${params}`);
-  if (!res.ok) throw new Error(`Feed fetch failed: ${res.status}`);
-  const json = await res.json();
-  if (json.status !== 'ok') throw new Error(json.message || 'Feed error');
-  return json.items;
-};
-
 // Helper to extract first image from HTML content
 const extractThumbnailFromHtml = (htmlContent) => {
   if (!htmlContent) return null;
@@ -76,24 +68,7 @@ const formatDate = (dateStr) => {
 const CACHE_KEY = 'blog-feed-cache';
 const CACHE_TTL = 1000 * 60 * 60 * 6; // 6 hours
 
-const readCache = () => {
-  if (!isBrowser) return null;
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const { data, expiry } = JSON.parse(raw);
-    if (Date.now() > expiry) { localStorage.removeItem(CACHE_KEY); return null; }
-    return data;
-  } catch { return null; }
-};
-
-const writeCache = (data) => {
-  if (!isBrowser) return;
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ data, expiry: Date.now() + CACHE_TTL }));
-  } catch { /* quota exceeded – silent */ }
-};
-
+/* Cache helpers live in src/utils/contentCache.js. */
 // ─── SUB-COMPONENTS ───────────────────────────────────────────────────────────
 const SourceBadge = ({ source, color, icon }) => (
   <span
@@ -152,6 +127,8 @@ const PostCard = ({ post, index }) => {
           <motion.img
             src={post.thumbnail}
             alt={post.title}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover aspect-video opacity-70 group-hover:opacity-90 transition-opacity duration-300"
             animate={{ scale: hovered ? 1.04 : 1 }}
             transition={{ duration: 0.4 }}
@@ -198,41 +175,60 @@ const PostCard = ({ post, index }) => {
 };
 
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
-const BlogFeed = () => {
+const BlogFeed = ({ onLoadStatus }) => {
   const [posts,   setPosts]   = useState([]);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [retryAttempt, setRetryAttempt] = useState(0);
   const [filter,  setFilter]  = useState('All'); // 'All' | 'Medium' | 'Dev.to'
 
   const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.05 });
 
   const load = async () => {
-    setLoading(true);
+    onLoadStatus?.('loading');
+    const cached = readContentCache(CACHE_KEY);
+    if (Array.isArray(cached?.data) && posts.length === 0) {
+      setPosts(cached.data);
+      setLoading(false);
+    }
+
+    if (!cached?.data && posts.length === 0) setLoading(true);
+    setRefreshing(true);
+    setRetryAttempt(1);
     setError(null);
 
-    const cached = readCache();
-    if (cached) { setPosts(cached); setLoading(false); return; }
-
     try {
-      const results = await Promise.allSettled([
-        fetchFeed(`https://medium.com/feed/${getMediumHandle()}`).then(items => items.map(normaliseMedium)),
-        fetchFeed(`https://dev.to/feed/${getDevtoHandle()}`).then(items => items.map(normaliseDevto)),
-      ]);
+      const merged = await retryAsync(async () => {
+        const res = await fetchWithTimeout('/api/blog/feed', {}, API_TIMEOUT);
+        if (!res.ok) throw new Error(`Blog service unavailable (${res.status})`);
+        const json = await res.json();
+        const medium = Array.isArray(json.feeds?.medium) ? json.feeds.medium.map(normaliseMedium) : [];
+        const devto = Array.isArray(json.feeds?.devto) ? json.feeds.devto.map(normaliseDevto) : [];
 
-      const merged = results
-        .filter(r => r.status === 'fulfilled')
-        .flatMap(r => r.value)
-        .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate))
-        .slice(0, MAX_POSTS);
+        const posts = [...medium, ...devto]
+          .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate))
+          .slice(0, MAX_POSTS);
 
-      if (merged.length === 0) throw new Error('No posts found from either platform.');
+        if (posts.length === 0) throw new Error('No posts found from either platform.');
+        return posts;
+      }, {
+        attempts: 5,
+        onRetry: (attempt) => setRetryAttempt(attempt),
+      });
 
       setPosts(merged);
-      writeCache(merged);
+      writeContentCache(CACHE_KEY, merged, CACHE_TTL);
+      onLoadStatus?.('success');
     } catch (err) {
-      setError(err.message);
+      if (!cached?.data) {
+        setError(err.name === 'AbortError' ? 'The writing feed took too long to respond.' : err.message);
+      }
+      onLoadStatus?.(cached?.data ? 'success' : 'error');
     } finally {
       setLoading(false);
+      setRefreshing(false);
+      setRetryAttempt(0);
     }
   };
 
@@ -252,6 +248,7 @@ const BlogFeed = () => {
           <p className="text-gray-500 text-sm font-mono">
             thoughts from Medium &amp; Dev.to
           </p>
+          {refreshing && <p className="text-gray-600 text-[10px] font-mono mt-1" aria-live="polite">updating{retryAttempt > 1 ? ` · retry ${retryAttempt}/5` : ''}…</p>}
         </div>
 
         {/* source filter tabs */}
