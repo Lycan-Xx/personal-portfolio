@@ -1,32 +1,41 @@
 import React, { useState, useEffect, useRef } from 'react';
 
 const VIDEO_SRC = 'https://res.cloudinary.com/cloudinary-lycan-xx/video/upload/q_auto:eco,vc_auto,w_1280,c_limit/v1742216068/video_compressed-for-testing_fkyn7j.mp4';
+const VIDEO_FALLBACK_SRC = 'https://res.cloudinary.com/cloudinary-lycan-xx/video/upload/v1742216068/video_compressed-for-testing_fkyn7j.mp4';
 const VIDEO_POSTER = 'https://res.cloudinary.com/cloudinary-lycan-xx/video/upload/so_0,q_auto,w_1280,c_limit/v1742216068/video_compressed-for-testing_fkyn7j.jpg';
+
+const getVideoEligibility = () => {
+	if (typeof window === 'undefined') return false;
+
+	const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+	const motionReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	// Respect explicit user preferences, but do not disable playback based on
+	// viewport size or an estimated connection type.
+	return !motionReduced && !connection?.saveData;
+};
 
 const VideoBackground = () => {
 	const videoRef = useRef(null);
 	const [isLoaded, setIsLoaded] = useState(false);
-	const [videoEnabled, setVideoEnabled] = useState(false);
+	const [videoEnabled, setVideoEnabled] = useState(getVideoEligibility);
+	const [videoSource, setVideoSource] = useState(VIDEO_SRC);
 	const [isDocumentHidden, setIsDocumentHidden] = useState(false);
 
 	useEffect(() => {
 		const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
 		const motionReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-		const compactViewport = window.matchMedia('(max-width: 767px)');
 
 		const updateEligibility = () => {
-			const slowConnection = connection && ['slow-2g', '2g', '3g'].includes(connection.effectiveType);
-			setVideoEnabled(!motionReduced.matches && !compactViewport.matches && !connection?.saveData && !slowConnection);
+			setVideoEnabled(!motionReduced.matches && !connection?.saveData);
 		};
 
 		updateEligibility();
 		motionReduced.addEventListener?.('change', updateEligibility);
-		compactViewport.addEventListener?.('change', updateEligibility);
 		connection?.addEventListener?.('change', updateEligibility);
 
 		return () => {
 			motionReduced.removeEventListener?.('change', updateEligibility);
-			compactViewport.removeEventListener?.('change', updateEligibility);
 			connection?.removeEventListener?.('change', updateEligibility);
 		};
 	}, []);
@@ -42,7 +51,7 @@ const VideoBackground = () => {
 			if (isDocumentHidden || !videoEnabled) videoRef.current.pause();
 			else videoRef.current.play().catch(() => {});
 		}
-	}, [isDocumentHidden, videoEnabled]);
+	}, [isDocumentHidden, videoEnabled, videoSource]);
 
 	const handleLoaded = () => {
 		setIsLoaded(true);
@@ -50,6 +59,14 @@ const VideoBackground = () => {
 	};
 
 	const handleError = () => {
+		if (videoSource === VIDEO_SRC) {
+			console.warn('Optimized background video failed; retrying with the original asset.');
+			setIsLoaded(false);
+			setVideoSource(VIDEO_FALLBACK_SRC);
+			return;
+		}
+
+		console.warn('Background video could not be loaded; using the static background instead.');
 		setIsLoaded(false);
 		window.dispatchEvent(new CustomEvent('video:ready', { detail: { loaded: false, error: true } }));
 	};
@@ -81,12 +98,12 @@ const VideoBackground = () => {
 					loop
 					muted
 					playsInline
-					preload="metadata"
+					preload="auto"
 					poster={VIDEO_POSTER}
+					src={videoSource}
 					onLoadedData={handleLoaded}
 					onError={handleError}
 				>
-					<source src={VIDEO_SRC} type="video/mp4" />
 					Your browser does not support the video tag.
 				</video>
 			)}

@@ -291,6 +291,24 @@
 	animation: blink 0.8s infinite;
 }
 
+@keyframes loadingSweep {
+	0% {
+		transform: translateX(-140%);
+		opacity: 0.35;
+	}
+	50% {
+		opacity: 1;
+	}
+	100% {
+		transform: translateX(280%);
+		opacity: 0.35;
+	}
+}
+
+.loading-sweep {
+	animation: loadingSweep 1.6s ease-in-out infinite;
+}
+
 section {
 	scroll-margin-top: 80px;
 	scroll-snap-align: start;

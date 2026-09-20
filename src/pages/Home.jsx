@@ -31,7 +31,7 @@ export const Home = () => {
 
       <SpeedDial />
       {isVisible && (
-        <div className={`absolute top-20 right-8 z-[999] md:top-[120px] md:right-4 md:scale-90 ${isHighPerformance ? 'slide-in-right' : ''}`}>
+        <div className={`absolute top-20 right-8 z-[999] md:top-[90px] md:right-4 md:scale-90 ${isHighPerformance ? 'slide-in-right' : ''}`}>
           <Resume />
         </div>
       )}
