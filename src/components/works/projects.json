@@ -80,6 +80,29 @@
     "repo": "https://github.com/Lycan-Xx/ABKHD-online-store"
   },
   {
+    "id": 18,
+    "title": "PhiloPay",
+    "status": "active",
+    "completedDate": null,
+    "featured": true,
+    "image": "/projects/philopay/01-home.jpg",
+    "images": [
+      "/projects/philopay/01-home.jpg",
+      "/projects/philopay/02-features.jpg",
+      "/projects/philopay/03-access-tiers.jpg"
+    ],
+    "description": "A privacy-focused airtime and data top-up service for Nigeria. Users sign up with just their name and buy through a direct gateway checkout, then can upgrade to a wallet with a dedicated account number and higher daily limits.",
+    "tags": [
+      "Fintech",
+      "Airtime & Data",
+      "Wallet",
+      "Tiered Access"
+    ],
+    "link": "https://philopay.vercel.app",
+    "repo": "",
+    "displayOrder": 4
+  },
+  {
     "id": 14,
     "title": "Trova IMS",
     "status": "active",
@@ -104,7 +127,7 @@
     "link": "https://trova-ims.vercel.app",
     "repo": "https://github.com/Lycan-Xx/trova-ims-releases",
     "featured": true,
-    "displayOrder": 4
+    "displayOrder": 5
   },
   {
     "id": 15,
@@ -125,14 +148,14 @@
     "link": "https://academy.hacksatech.com",
     "repo": "",
     "featured": true,
-    "displayOrder": 5
+    "displayOrder": 6
   },
   {
     "id": 17,
     "title": "Hacksat Connect Ticketing",
     "status": "active",
     "completedDate": null,
-    "featured": true,
+    "featured": false,
     "image": "/projects/hacksat-ticketing/01-tickets.jpg",
     "images": [
       "/projects/hacksat-ticketing/01-tickets.jpg",
@@ -147,7 +170,7 @@
     ],
     "link": "https://hacksatech-ticket.vercel.app",
     "repo": "",
-    "displayOrder": 6
+    "displayOrder": 7
   },
   {
     "id": 16,
@@ -171,7 +194,29 @@
     "link": "https://chemsafe-gamma.vercel.app",
     "repo": "https://github.com/Lycan-Xx/Chem-Safe-Design",
     "featured": false,
-    "displayOrder": 7
+    "displayOrder": 8
+  },
+  {
+    "id": 19,
+    "title": "Arewa AgroVet",
+    "status": "experimental",
+    "completedDate": null,
+    "featured": false,
+    "image": "/projects/arewa-agrovet/01-home.jpg",
+    "images": [
+      "/projects/arewa-agrovet/01-home.jpg",
+      "/projects/arewa-agrovet/02-category.jpg"
+    ],
+    "description": "An agro-vet online store in development, with categories for poultry, livestock, pets, vaccines, feeds and farm tools, delivery by state and pickup from Kano. It currently runs with sample products.",
+    "tags": [
+      "E-commerce",
+      "Agro-vet",
+      "Cloudflare Workers",
+      "In development"
+    ],
+    "link": "https://arewa-agrovet.msbello514.workers.dev",
+    "repo": "",
+    "displayOrder": 9
   },
   {
     "id": 10,
@@ -202,7 +247,7 @@
       "https://res.cloudinary.com/cloudinary-lycan-xx/image/upload/v1776308688/portfolio/igfrwvtqv8kav7ndklbo.png"
     ],
     "featured": false,
-    "displayOrder": 8,
+    "displayOrder": 10,
     "completedDate": null
   },
   {
@@ -232,7 +277,7 @@
     "repo": "https://github.com/Lycan-Xx/Resume-Builder-PDF-generate",
     "status": "experimental",
     "featured": false,
-    "displayOrder": 9,
+    "displayOrder": 11,
     "completedDate": null
   },
   {
@@ -259,7 +304,7 @@
       "https://res.cloudinary.com/cloudinary-lycan-xx/image/upload/v1776321894/portfolio/qgt62ajonllg3jmors5k.jpg"
     ],
     "featured": false,
-    "displayOrder": 10,
+    "displayOrder": 12,
     "completedDate": null
   }
 ]
