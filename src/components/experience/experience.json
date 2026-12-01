@@ -1,6 +1,35 @@
 {
   "experiences": [
     {
+      "id": "lycanforge",
+      "commitHash": "k7c2a90",
+      "branch": "feature/agency",
+      "role": "Founder & Lead Developer",
+      "org": "LycanForge",
+      "type": "Self-employed",
+      "workType": "Hybrid",
+      "period": "Feb 2026 – Present",
+      "periodShort": "Feb '26",
+      "duration": "9 mos",
+      "location": "Yola, Adamawa State",
+      "status": "active",
+      "color": "cyan",
+      "description": "Founded a software agency, a registered trading name of Lycan Technical and Engineering Services, that designs and builds web applications, automation and AI-assisted workflows for clients across Nigeria and remotely abroad.",
+      "tags": [
+        "React",
+        "TypeScript",
+        "Next.js",
+        "Node.js",
+        "Supabase",
+        "Astro"
+      ],
+      "bullets": [
+        "Deliver client projects from written scope to deployment, including marketplaces, e-commerce and AI tools",
+        "Run every engagement from a signed agreement, with honest scoping and a limited number of projects at a time",
+        "Showcase work includes StudyWise AI, ABKHD Store, Kugal Jobs, Jalolink and ResumeForge"
+      ]
+    },
+    {
       "id": "kugal",
       "commitHash": "a3f9c12",
       "branch": "main",
@@ -90,13 +119,13 @@
       "org": "eVault",
       "type": "Full-time",
       "workType": "Remote",
-      "period": "Sep 2024 – Present",
+      "period": "Sep 2024 – Nov 2026",
       "periodShort": "Sep '24",
-      "duration": "1 yr 8 mos",
+      "duration": "2 yrs 3 mos",
       "location": "Adamawa State · Remote",
-      "status": "active",
-      "color": "cyan",
-      "description": "Leading frontend development and technical direction for a fintech platform. Work spans responsive web pages, subscription services, and mobile-adjacent applications with a focus on performance and accessibility.",
+      "status": "completed",
+      "color": "slate",
+      "description": "Led frontend development and technical direction for a fintech platform. Work spanned responsive web pages, subscription services, and mobile-adjacent applications with a focus on performance and accessibility.",
       "tags": [
         "React.js",
         "Git",
@@ -105,9 +134,9 @@
         "REST APIs"
       ],
       "bullets": [
-        "Develop functional, responsive, and visually appealing web pages using modern technologies",
+        "Developed functional, responsive, and visually appealing web pages using modern technologies",
         "Documented the entire eVault backend API into a professional reference document",
-        "Optimize user experience, performance, and accessibility across all products"
+        "Optimized user experience, performance, and accessibility across all products"
       ]
     },
     {
@@ -205,7 +234,7 @@
       "note": "Concurrent with full-time software development work",
       "description": "Pursuing a Bachelor's in Chemistry concurrently with full-time software development work. The analytical rigor of chemistry — systematic debugging of chemical systems, hypothesis-driven experimentation — maps directly onto how I approach engineering problems.",
       "bullets": [
-        "Concurrent with full-time roles at Kugal Jobs, Hacksat, and eVault",
+        "Studied alongside roles at LycanForge, Kugal Jobs, Hacksat, and eVault",
         "Chemistry fundamentals applied in Quality & Control internship at Adama Beverages"
       ],
       "tags": [
