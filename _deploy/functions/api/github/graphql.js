@@ -68,19 +68,40 @@ export async function onRequest(context) {
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${githubToken.trim()}`,
+        // GitHub rejects requests without a User-Agent, and Workers don't add one
+        'User-Agent': 'portfolio-github-proxy',
       },
       body: JSON.stringify({ query }),
     });
 
-    // Get the response
-    const data = await response.json();
+    // Read as text first: GitHub can answer with plain text or HTML on errors
+    const body = await response.text();
+    let data;
+    try {
+      data = JSON.parse(body);
+    } catch {
+      console.error(`GitHub returned a non-JSON response (${response.status}):`, body.trim().slice(0, 300));
+      return new Response(JSON.stringify({ error: `GitHub request failed (${response.status})` }), {
+        status: response.ok ? 502 : response.status,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store',
+          'Access-Control-Allow-Origin': '*',
+        },
+      });
+    }
+
+    if (!response.ok || data.errors) {
+      console.error(`GitHub GraphQL error (${response.status}):`, JSON.stringify(data).slice(0, 300));
+    }
 
     // Return the response with proper CORS headers
     return new Response(JSON.stringify(data), {
       status: response.status,
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=900, stale-while-revalidate=3600',
+        // Only cache successful results
+        'Cache-Control': response.ok && !data.errors ? 'public, max-age=900, stale-while-revalidate=3600' : 'no-store',
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',

@@ -23,11 +23,19 @@ export async function onRequest(context) {
         if (apiKey) params.set('api_key', apiKey);
 
         const response = await fetch(`${RSS2JSON_BASE}?${params}`);
-        if (!response.ok) throw new Error(`${name} feed returned ${response.status}`);
+        // Keep rss2json's own explanation; it is the useful part of a failure
+        const body = await response.text();
+        const detail = body.trim().slice(0, 300);
+        if (!response.ok) throw new Error(`${name} feed returned ${response.status}: ${detail}`);
 
-        const data = await response.json();
+        let data;
+        try {
+          data = JSON.parse(body);
+        } catch {
+          throw new Error(`${name} feed returned non-JSON: ${detail}`);
+        }
         if (data.status !== 'ok' || !Array.isArray(data.items)) {
-          throw new Error(`${name} feed returned an invalid response`);
+          throw new Error(`${name} feed returned an invalid response: ${detail}`);
         }
 
         return [name, data.items];
@@ -40,7 +48,11 @@ export async function onRequest(context) {
         const [name, items] = result.value;
         payload.feeds[name] = items;
       } else {
-        payload.errors.push(Object.keys(feeds)[index]);
+        const name = Object.keys(feeds)[index];
+        const reason = String(result.reason?.message || result.reason);
+        // The API key must never reach the logs, even if an upstream error echoes it
+        console.error(`Blog feed "${name}" failed (${feeds[name]}):`, apiKey ? reason.replaceAll(apiKey, '[redacted]') : reason);
+        payload.errors.push(name);
       }
     });
 
@@ -49,7 +61,7 @@ export async function onRequest(context) {
       status: hasItems ? 200 : 502,
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=900, stale-while-revalidate=3600',
+        'Cache-Control': hasItems ? 'public, max-age=900, stale-while-revalidate=3600' : 'no-store',
       },
     });
   } catch (error) {
