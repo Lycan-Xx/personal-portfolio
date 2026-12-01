@@ -113,21 +113,41 @@
     "completedDate": null,
     "image": "/projects/hacksat-academy/01-home.jpg",
     "images": [
-      "/projects/hacksat-academy/01-home.jpg",
-      "/projects/hacksat-academy/02-event-tickets.jpg"
+      "/projects/hacksat-academy/01-home.jpg"
     ],
-    "description": "A learning platform for Hacksat Tech with structured lessons, module tests, assignments, Paystack checkout and certificates that can be verified by QR code. This entry also covers the Hacksat Connect 2026 ticketing site (hacksatech-ticket.vercel.app), with Paystack payment and QR tickets.",
+    "description": "A learning platform for Hacksat Tech, built as part of my role as CTO. It offers structured lessons, module tests, assignments, Paystack checkout and certificates that can be verified by QR code.",
     "tags": [
       "E-learning",
       "Paystack",
       "QR Verification",
-      "Certificates",
-      "Ticketing"
+      "Certificates"
     ],
     "link": "https://academy.hacksatech.com",
     "repo": "",
     "featured": true,
     "displayOrder": 5
+  },
+  {
+    "id": 17,
+    "title": "Hacksat Connect Ticketing",
+    "status": "active",
+    "completedDate": null,
+    "featured": true,
+    "image": "/projects/hacksat-ticketing/01-tickets.jpg",
+    "images": [
+      "/projects/hacksat-ticketing/01-tickets.jpg",
+      "/projects/hacksat-ticketing/02-checkout-form.jpg"
+    ],
+    "description": "The ticketing platform for Hacksat Connect 2026, a tech event in Yola on 12 December 2026. Visitors pick a ticket tier, pay through Paystack and get a QR ticket by email to show at the door. Built as part of my role as CTO at Hacksat Tech.",
+    "tags": [
+      "Paystack",
+      "QR Tickets",
+      "Event Ticketing",
+      "Vercel"
+    ],
+    "link": "https://hacksatech-ticket.vercel.app",
+    "repo": "",
+    "displayOrder": 6
   },
   {
     "id": 16,
@@ -151,7 +171,7 @@
     "link": "https://chemsafe-gamma.vercel.app",
     "repo": "https://github.com/Lycan-Xx/Chem-Safe-Design",
     "featured": false,
-    "displayOrder": 6
+    "displayOrder": 7
   },
   {
     "id": 10,
@@ -182,7 +202,7 @@
       "https://res.cloudinary.com/cloudinary-lycan-xx/image/upload/v1776308688/portfolio/igfrwvtqv8kav7ndklbo.png"
     ],
     "featured": false,
-    "displayOrder": 7,
+    "displayOrder": 8,
     "completedDate": null
   },
   {
@@ -212,7 +232,7 @@
     "repo": "https://github.com/Lycan-Xx/Resume-Builder-PDF-generate",
     "status": "experimental",
     "featured": false,
-    "displayOrder": 8,
+    "displayOrder": 9,
     "completedDate": null
   },
   {
@@ -239,7 +259,7 @@
       "https://res.cloudinary.com/cloudinary-lycan-xx/image/upload/v1776321894/portfolio/qgt62ajonllg3jmors5k.jpg"
     ],
     "featured": false,
-    "displayOrder": 9,
+    "displayOrder": 10,
     "completedDate": null
   }
 ]
