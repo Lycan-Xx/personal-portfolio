@@ -15,8 +15,8 @@ const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors({ origin: 'http://localhost:5173' })); // Allow Vite dev server
+// JSON only: other websites can submit HTML forms to localhost without a CORS check
 app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Path to projects.json
 const PROJECTS_FILE = path.join(__dirname, 'src/components/works/projects.json');
@@ -422,7 +422,8 @@ app.get('/health', (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`\n🚀 Admin Server running on http://localhost:${PORT}`);
+// Loopback only: the Host header check above can be faked by other devices
+app.listen(PORT, '127.0.0.1', () => {
+  console.log(`\n🚀 Admin Server running on http://127.0.0.1:${PORT}`);
   console.log(`📁 Projects file: ${PROJECTS_FILE}\n`);
 });

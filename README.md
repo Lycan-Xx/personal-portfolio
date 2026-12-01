@@ -55,7 +55,7 @@ This project uses the following open-source technologies:
 
 This is a **React-based personal portfolio** built with Vite, featuring:
 
-- **Theme System**: Light/dark mode with glassmorphism UI
+- **Design**: Dark-only, terminal-inspired glassmorphism UI
 - **Content Management**: Projects managed via local JSON with Admin Panel
 - **Animations**: Framer Motion for scroll-triggered animations
 - **Styling**: Tailwind CSS + custom CSS variables
@@ -104,8 +104,6 @@ portfolio/
     │   ├── nav/              # Navigation bar
     │   ├── resume/           # Resume download button
     │   ├── socials/          # Social media links
-    │   ├── speedDial/       # Theme toggle button
-    │   ├── theme/            # Theme provider & themes
     │   ├── works/            # Project showcase with flip cards
     │   └── youtube/         # YouTube video feed
     ├── hooks/
@@ -138,7 +136,6 @@ The entry point that renders the React application into the DOM.
 ### [`src/app/App.jsx`](src/app/App.jsx:21)
 **Root Component** - orchestrates the entire application:
 - Wraps everything in `LoadingScreen` for initial load
-- Uses `CustomThemeProvider` for theme context
 - Implements lazy loading for About, Contact, and VideoBackground
 - Renders Navbar, Home, Works, ContentHub, Contact sections
 - Routes to Admin panel at `/admin` path (localhost only)
@@ -269,27 +266,6 @@ The entry point that renders the React application into the DOM.
 - LinkedIn, GitHub, Twitter, Discord
 - Shows username and opens profile in new tab
 - Copy-to-clipboard functionality
-
----
-
-### 🎨 Theme System
-
-#### [`ThemeProvider.jsx`](src/components/theme/ThemeProvider.jsx:1)
-**Purpose**: Context provider for light/dark theme
-- Respects system preference (prefers-color-scheme)
-- Persists choice in localStorage
-- Provides `theme` and `toggleTheme` to consumers
-
-#### [`Themes.js`](src/components/theme/Themes.js:1)
-**Purpose**: MUI theme configuration
-- Creates LightTheme and DarkTheme with MUI
-- Reads colors from `settings.json` (primary, secondary, black, white)
-- Custom typography settings
-
-#### [`SpeedDial.jsx`](src/components/speedDial/SpeedDial.jsx:1)
-**Purpose**: Theme toggle button (sun/moon icon)
-- Fixed position bottom-left
-- Shows tooltip on mobile
 
 ---
 

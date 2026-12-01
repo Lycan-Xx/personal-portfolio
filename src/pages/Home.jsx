@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Content } from '../components/content/Content';
 // import { ThemeToggle } from '../components/theme/ThemeToggle';
 import { Resume } from '../components/resume/Resume';
-import SpeedDial from '../components/speedDial/SpeedDial';
 import { usePerformance } from '../hooks/usePerformance';
 
 export const Home = () => {
@@ -29,7 +28,6 @@ export const Home = () => {
         <Content />
       </div>
 
-      <SpeedDial />
       {isVisible && (
         <div className={`absolute top-20 right-8 z-[999] md:top-[90px] md:right-4 md:scale-90 ${isHighPerformance ? 'slide-in-right' : ''}`}>
           <Resume />

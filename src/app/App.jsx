@@ -1,5 +1,4 @@
 import React, { Suspense, useState, useEffect } from "react";
-import { CustomThemeProvider } from "../components/theme/ThemeProvider";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 
 import { Home } from "../pages/Home";
@@ -39,7 +38,6 @@ export const App = () => {
 	return (
 		<LoadingScreen blockForVideo={false} waitForContent contentTimeout={15000} videoTimeout={2500}>
 			<ErrorBoundary>
-				<CustomThemeProvider>
 					<div className="portfolio-shell">
 					{/* <Navbar /> */}
 					<main>
@@ -63,7 +61,6 @@ export const App = () => {
 						Lycan-Xx says hi... 👾
 					</footer>
 					</div>
-				</CustomThemeProvider>
 			</ErrorBoundary>
 		</LoadingScreen>
 	);

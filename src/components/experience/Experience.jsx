@@ -51,7 +51,7 @@ const CommitDot = ({ color, size = 'md' }) => {
   };
   return (
     <span
-      className={`rounded-full border-2 border-theme-background flex-shrink-0 ${sizes[size]} ${colors[color]}`}
+      className={`rounded-full border-2 border-current flex-shrink-0 ${sizes[size]} ${colors[color]}`}
     />
   );
 };

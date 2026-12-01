@@ -4,23 +4,11 @@
 
 @layer base {
 	:root {
-		/* Light Theme Defaults */
-		--color-background: #f8fafc; /* Light slate background */
-		--color-card: #ffffff; /* Pure white cards */
-		--color-text-primary: #1e293b; /* Dark slate text */
-		--color-text-secondary: #64748b; /* Medium slate text */
-		--color-text-muted: #94a3b8; /* Light slate text */
-		--color-accent: #0ea5e9; /* Sky blue accent */
+		/* The site is dark-only. These are full CSS colors: use them with var() directly. */
+		--color-text-primary: #f1f5f9; /* Light slate text */
+		--color-accent: #42bcbc; /* Cyan accent */
 		--color-secondary: #ec704c; /* Orange secondary */
-		--color-border: #e2e8f0; /* Light slate border */
-		--color-shadow: rgba(0, 0, 0, 0.1); /* Light shadow */
-		--color-glass-overlay: rgba(255, 255, 255, 0.8); /* Light glass effect */
-		--color-glass-border: rgba(255, 255, 255, 0.2); /* White glass border for uniformity */
-		--color-hover: rgba(14, 165, 233, 0.1); /* Light hover state */
-		--color-surface: #f1f5f9; /* Light surface */
-		--color-surface-elevated: #ffffff; /* Elevated surface */
-		
-		/* Keep existing for compatibility */
+		--color-shadow: rgba(0, 0, 0, 0.3); /* Dark shadow */
 		--color-primary: #42bcbc;
 
 		/* Global responsive type scale */
@@ -30,27 +18,6 @@
 		--fs-body:    clamp(13px, 1.4vw, 15px);
 		--fs-meta:    clamp(10px, 1.1vw, 12px);
 		--fs-tag:     clamp(9px, 1vw, 10px);
-	}
-
-	[data-theme='dark'] {
-		/* Dark Theme Overrides */
-		--color-background: #0f172a; /* Dark slate background */
-		--color-card: rgba(30, 41, 59, 0.7); /* Semi-transparent dark card */
-		--color-text-primary: #f1f5f9; /* Light slate text */
-		--color-text-secondary: #cbd5e1; /* Medium light text */
-		--color-text-muted: #94a3b8; /* Muted text */
-		--color-accent: #42bcbc; /* Cyan accent */
-		--color-secondary: #ec704c; /* Orange secondary */
-		--color-border: rgba(66, 188, 188, 0.3); /* Cyan border for consistency */
-		--color-shadow: rgba(0, 0, 0, 0.3); /* Dark shadow */
-		--color-glass-overlay: rgba(0, 0, 0, 0.4); /* Dark glass effect */
-		--color-glass-border: rgba(66, 188, 188, 0.3); /* Cyan glass border for consistency */
-		--color-hover: rgba(66, 188, 188, 0.1); /* Dark hover state */
-		--color-surface: #1e293b; /* Dark surface */
-		--color-surface-elevated: rgba(30, 41, 59, 0.8); /* Elevated dark surface */
-		
-		/* Keep existing for compatibility */
-		--color-primary: #42bcbc;
 	}
 
 	* {
@@ -70,13 +37,13 @@
 	}
 
 	body {
-		@apply bg-theme-background text-theme-text-primary font-sans antialiased overflow-x-hidden max-w-[100vw] min-h-screen;
+		@apply font-sans antialiased overflow-x-hidden max-w-[100vw] min-h-screen;
 	}
 }
 
 @layer components {
 	.glass-card {
-		@apply bg-theme-glass-overlay backdrop-blur-lg border-themed rounded-2xl shadow-xl;
+		@apply backdrop-blur-lg border-themed rounded-2xl shadow-xl;
 		box-shadow: 0 8px 32px var(--color-shadow);
 	}
 
@@ -90,25 +57,8 @@
 		@apply border border-secondary;
 	}
 
-	[data-theme='dark'] .themed-border {
-		@apply border border-secondary;
-	}
-
-	[data-theme='light'] .themed-border,
-	:root .themed-border {
-		@apply border border-secondary;
-	}
-
 	.glass-button {
-		@apply px-6 py-3 bg-theme-accent/20 hover:bg-theme-accent/30 border border-secondary hover:border-secondary rounded-xl text-theme-accent font-medium transition-all duration-300 hover:scale-105 active:scale-95;
-	}
-
-	.section-heading {
-		@apply text-4xl md:text-5xl font-bold bg-gradient-to-r from-theme-text-primary to-theme-text-secondary bg-clip-text text-transparent mb-6;
-	}
-
-	.animated-gradient {
-		@apply absolute inset-0 bg-gradient-to-br from-theme-accent/20 via-theme-secondary/20 to-theme-accent/10 animate-gradient blur-3xl opacity-30;
+		@apply px-6 py-3 border border-secondary hover:border-secondary rounded-xl font-medium transition-all duration-300 hover:scale-105 active:scale-95;
 	}
 
 	.today-card {
@@ -431,36 +381,6 @@ section {
 	}
 }
 
-/* Keep the existing dark terminal system, while making the optional light theme usable. */
-[data-theme='light'] .portfolio-shell .bg-black\/60 {
-	background-color: rgba(255, 255, 255, 0.86) !important;
-}
-
-[data-theme='light'] .portfolio-shell .bg-black\/40,
-[data-theme='light'] .portfolio-shell .bg-black\/30,
-[data-theme='light'] .portfolio-shell .bg-black\/20 {
-	background-color: rgba(255, 255, 255, 0.62) !important;
-}
-
-[data-theme='light'] .portfolio-shell .bg-slate-900,
-[data-theme='light'] .portfolio-shell .bg-slate-900\/85,
-[data-theme='light'] .portfolio-shell .bg-slate-900\/40,
-[data-theme='light'] .portfolio-shell .bg-gray-800,
-[data-theme='light'] .portfolio-shell .bg-gray-900 {
-	background-color: rgba(241, 245, 249, 0.88) !important;
-}
-
-[data-theme='light'] .portfolio-shell .text-white,
-[data-theme='light'] .portfolio-shell .text-gray-200 {
-	color: var(--color-text-primary) !important;
-}
-
-[data-theme='light'] .portfolio-shell .text-slate-300,
-[data-theme='light'] .portfolio-shell .text-slate-400,
-[data-theme='light'] .portfolio-shell .text-gray-400 {
-	color: var(--color-text-secondary) !important;
-}
-
 /* ---------- Works-specific styles ---------- */
 @layer components {
   /* Git branch timeline styles */
@@ -468,22 +388,6 @@ section {
     @apply glass-card transition-all duration-300 hover:shadow-xl;
     box-shadow: 0 8px 32px var(--color-shadow);
     max-width: 400px;
-  }
-
-  .git-branch-connector {
-    @apply absolute top-1/2 w-8 h-0.5 bg-gradient-to-r from-theme-accent/60 to-theme-accent/20;
-  }
-
-  .git-commit-dot {
-    @apply absolute top-1/2 w-4 h-4 bg-theme-accent rounded-full border-4 border-theme-background transform -translate-x-1/2 -translate-y-1/2 z-20;
-  }
-
-  .git-main-branch {
-    @apply absolute left-1/2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-theme-accent/80 via-theme-accent/60 to-theme-accent/40 transform -translate-x-1/2;
-  }
-
-  .git-branch-glow {
-    @apply absolute inset-0 w-1 bg-theme-accent/20 blur-sm transform -translate-x-1/4;
   }
 
   /* Status badges */
@@ -518,10 +422,6 @@ section {
       margin: 0 1rem;
     }
 
-    .git-branch-connector {
-      @apply w-6;
-    }
-
     /* Mobile works optimizations */
     .works-mobile-card {
       width: calc(100vw - 2rem);
@@ -550,7 +450,7 @@ section {
   }
 
   .contact-socials .social-action {
-    @apply p-2 rounded-md hover:bg-theme-hover transition;
+    @apply p-2 rounded-md transition;
   }
 
   /* Make sure the 'Copied' badge doesn't shift layout on small screens */
@@ -579,11 +479,6 @@ section {
   
   .border-themed-strong {
     @apply border-secondary;
-  }
-  
-  [data-theme='light'] .border-themed-strong,
-  :root .border-themed-strong {
-    @apply border border-secondary;
   }
 
   /* ── Add these to your existing globals.css ─────────────────────────────── */
